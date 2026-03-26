@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Operations & CRUD Fundamentals</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1c2030;
+    --border: #252a38;
+    --text: #e2e8f4;
+    --muted: #7b8299;
+    --c-green: #22d3a0;
+    --c-blue: #38bdf8;
+    --c-orange: #fb923c;
+    --c-red: #f87171;
+    --c-purple: #a78bfa;
+    --c-yellow: #fbbf24;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* PROGRESS BAR */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--c-green), var(--c-blue));
+    transition: width 0.4s ease;
+    z-index: 999;
+  }
+
+  /* SIDEBAR NAV */
+  #sidebar {
+    position: fixed; left: 0; top: 0; height: 100vh; width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    overflow-y: auto;
+    z-index: 100;
+    display: flex; flex-direction: column;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .sidebar-logo .badge {
+    font-size: 10px; font-family: var(--font-mono);
+    color: var(--c-green); letter-spacing: 2px;
+    text-transform: uppercase;
+    background: rgba(34,211,160,0.1); border: 1px solid rgba(34,211,160,0.3);
+    padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px;
+  }
+  .sidebar-logo h1 { font-size: 14px; font-weight: 800; line-height: 1.3; color: var(--text); }
+
+  .nav-section {
+    padding: 0 12px;
+    margin-bottom: 4px;
+  }
+  .nav-label {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); padding: 0 8px; margin-bottom: 6px; margin-top: 12px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    transition: all 0.2s; border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(34,211,160,0.12); color: var(--c-green); }
+  .nav-item .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border); flex-shrink: 0; transition: background 0.2s;
+  }
+  .nav-item.done .dot { background: var(--c-green); }
+  .nav-item.active .dot { background: var(--c-green); box-shadow: 0 0 6px var(--c-green); }
+
+  /* MAIN CONTENT */
+  #main {
+    margin-left: 220px;
+    padding: 48px 56px;
+    max-width: 960px;
+  }
+
+  /* SECTION */
+  .lesson-section {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .lesson-section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HERO HEADER */
+  .section-header {
+    margin-bottom: 40px;
+  }
+  .period-tag {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--c-blue);
+    background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);
+    padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 12px;
+  }
+  .section-header h2 {
+    font-size: 36px; font-weight: 800; line-height: 1.15;
+    background: linear-gradient(135deg, var(--text) 60%, var(--c-green));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+  .section-header p { color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 560px; }
+
+  /* CONCEPT CARD */
+  .concept-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .concept-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .concept-card.green::before { background: var(--c-green); }
+  .concept-card.blue::before { background: var(--c-blue); }
+  .concept-card.orange::before { background: var(--c-orange); }
+  .concept-card.red::before { background: var(--c-red); }
+  .concept-card.purple::before { background: var(--c-purple); }
+
+  .card-title {
+    font-size: 13px; font-family: var(--font-mono); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .card-title.green { color: var(--c-green); }
+  .card-title.blue { color: var(--c-blue); }
+  .card-title.orange { color: var(--c-orange); }
+  .card-title.red { color: var(--c-red); }
+  .card-title.purple { color: var(--c-purple); }
+
+  .card-body { font-size: 15px; line-height: 1.7; color: var(--text); }
+  .card-body strong { color: var(--c-yellow); }
+  .card-body em { color: var(--c-blue); font-style: normal; }
+
+  /* CRUD ACRONYM DISPLAY */
+  .crud-acronym {
+    display: flex; gap: 12px; margin: 28px 0; flex-wrap: wrap;
+  }
+  .crud-letter {
+    flex: 1; min-width: 140px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    text-align: center;
+    transition: transform 0.2s;
+    cursor: default;
+  }
+  .crud-letter:hover { transform: translateY(-3px); }
+  .crud-letter .letter {
+    font-size: 48px; font-weight: 800; font-family: var(--font-mono);
+    line-height: 1; margin-bottom: 6px; display: block;
+  }
+  .crud-letter .word { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .crud-letter .desc { font-size: 12px; color: var(--muted); }
+  .crud-letter.c .letter { color: var(--c-green); }
+  .crud-letter.r .letter { color: var(--c-blue); }
+  .crud-letter.u .letter { color: var(--c-orange); }
+  .crud-letter.d .letter { color: var(--c-red); }
+
+  /* EXAMPLE GRID */
+  .example-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin: 20px 0;
+  }
+  .example-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .example-item .icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+  .example-item .label { font-size: 11px; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .example-item .text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* FLOW DIAGRAM */
+  .flow-diagram {
+    display: flex; align-items: center; gap: 0;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; margin: 24px 0;
+    overflow-x: auto;
+  }
+  .flow-node {
+    flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px;
+    text-align: center; min-width: 120px;
+  }
+  .flow-node .node-icon { font-size: 28px; margin-bottom: 8px; }
+  .flow-node .node-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .flow-node .node-sub { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+  .flow-arrow {
+    color: var(--muted); font-size: 22px; padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* HTTP TABLE */
+  .http-table {
+    width: 100%; border-collapse: collapse; margin: 20px 0;
+    font-size: 14px;
+  }
+  .http-table th {
+    background: var(--surface2); color: var(--muted);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 12px 16px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .http-table td {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .http-table tr:last-child td { border-bottom: none; }
+  .http-table tr:hover td { background: var(--surface2); }
+  .method-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 6px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .method-post { background: rgba(34,211,160,0.15); color: var(--c-green); }
+  .method-get { background: rgba(56,189,248,0.15); color: var(--c-blue); }
+  .method-put { background: rgba(251,146,60,0.15); color: var(--c-orange); }
+  .method-delete { background: rgba(248,113,113,0.15); color: var(--c-red); }
+
+  /* QUIZ */
+  .quiz-block {
+    background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(56,189,248,0.05));
+    border: 1px solid rgba(167,139,250,0.3);
+    border-radius: 16px; padding: 28px 32px; margin-top: 32px;
+  }
+  .quiz-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+  }
+  .quiz-icon { font-size: 24px; }
+  .quiz-title { font-size: 16px; font-weight: 700; color: var(--c-purple); }
+  .quiz-subtitle { font-size: 13px; color: var(--muted); }
+
+  .quiz-question {
+    font-size: 16px; font-weight: 600; margin-bottom: 18px; line-height: 1.5;
+    color: var(--text);
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-option {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 14px; font-weight: 500;
+  }
+  .quiz-option:hover:not(.disabled) { border-color: var(--c-purple); background: rgba(167,139,250,0.06); }
+  .quiz-option.correct { border-color: var(--c-green) !important; background: rgba(34,211,160,0.08) !important; color: var(--c-green); }
+  .quiz-option.wrong { border-color: var(--c-red) !important; background: rgba(248,113,113,0.08) !important; color: var(--c-red); }
+  .quiz-option.disabled { cursor: default; }
+  .opt-letter {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  .quiz-option.correct .opt-letter { background: var(--c-green); color: var(--bg); border-color: var(--c-green); }
+  .quiz-option.wrong .opt-letter { background: var(--c-red); color: var(--bg); border-color: var(--c-red); }
+
+  .quiz-feedback {
+    display: none; margin-top: 16px; padding: 14px 18px;
+    border-radius: 10px; font-size: 14px; line-height: 1.6;
+  }
+  .quiz-feedback.correct { background: rgba(34,211,160,0.1); border: 1px solid rgba(34,211,160,0.3); color: var(--c-green); }
+  .quiz-feedback.wrong { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--c-red); }
+  .quiz-feedback.show { display: block; }
+
+  /* NAVIGATION BUTTONS */
+  .nav-buttons {
+    display: flex; gap: 12px; margin-top: 40px; padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 13px 28px; border-radius: 10px; cursor: pointer;
+    font-family: var(--font-display); font-size: 14px; font-weight: 700;
+    border: none; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: var(--c-green); color: var(--bg);
+  }
+  .btn-primary:hover { background: #1ebf8e; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px; background: var(--border); margin: 28px 0;
+  }
+
+  /* ANALOGY BOX */
+  .analogy-box {
+    background: var(--surface2); border-left: 3px solid var(--c-yellow);
+    border-radius: 0 10px 10px 0; padding: 16px 20px; margin: 20px 0;
+    font-size: 14px; line-height: 1.7; color: var(--muted);
+  }
+  .analogy-box strong { color: var(--c-yellow); }
+
+  /* WELCOME SECTION */
+  .welcome-hero {
+    text-align: center; padding: 40px 0 20px;
+  }
+  .welcome-hero .big-title {
+    font-size: 52px; font-weight: 800; line-height: 1.1;
+    background: linear-gradient(135deg, var(--c-green) 0%, var(--c-blue) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 16px;
+  }
+  .welcome-hero p { font-size: 16px; color: var(--muted); max-width: 500px; margin: 0 auto 32px; line-height: 1.7; }
+
+  .objectives-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0;
+  }
+  .obj-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .obj-check { color: var(--c-green); font-size: 18px; flex-shrink: 0; }
+  .obj-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* SCENARIO QUIZ */
+  .scenario-chips {
+    display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0;
+  }
+  .scenario-chip {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 24px; padding: 8px 18px; cursor: pointer;
+    font-size: 13px; font-weight: 700; font-family: var(--font-mono);
+    transition: all 0.2s; color: var(--text);
+  }
+  .scenario-chip:hover { border-color: var(--c-purple); }
+  .scenario-chip.selected-c { border-color: var(--c-green); background: rgba(34,211,160,0.1); color: var(--c-green); }
+  .scenario-chip.selected-r { border-color: var(--c-blue); background: rgba(56,189,248,0.1); color: var(--c-blue); }
+  .scenario-chip.selected-u { border-color: var(--c-orange); background: rgba(251,146,60,0.1); color: var(--c-orange); }
+  .scenario-chip.selected-d { border-color: var(--c-red); background: rgba(248,113,113,0.1); color: var(--c-red); }
+
+  /* COMPLETION BADGE */
+  .section-complete {
+    display: none; background: rgba(34,211,160,0.08);
+    border: 1px solid rgba(34,211,160,0.3);
+    border-radius: 12px; padding: 16px 20px;
+    text-align: center; margin-top: 20px; color: var(--c-green);
+    font-size: 15px; font-weight: 700;
+  }
+  .section-complete.show { display: block; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #0a0c10; border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px;
+    font-family: var(--font-mono); font-size: 13px;
+    line-height: 1.7; margin: 16px 0; overflow-x: auto;
+  }
+  .code-comment { color: #4a5568; }
+  .code-method { color: var(--c-green); font-weight: 700; }
+  .code-path { color: var(--c-blue); }
+  .code-desc { color: var(--muted); }
+
+  /* STATIC VS DYNAMIC */
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0;
+  }
+  .compare-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .compare-card .compare-title {
+    font-size: 13px; font-weight: 800; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 10px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-card .compare-title.red { color: var(--c-red); }
+  .compare-card .compare-title.green { color: var(--c-green); }
+  .compare-card ul { list-style: none; padding: 0; }
+  .compare-card li {
+    font-size: 13px; color: var(--muted); padding: 6px 0;
+    display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+  }
+  .compare-card li::before { content: '→'; flex-shrink: 0; }
+
+  /* Progress score */
+  .score-display {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-top: 16px; font-size: 14px;
+  }
+  .score-label { color: var(--muted); }
+  .score-val { font-weight: 700; color: var(--c-yellow); font-family: var(--font-mono); }
+
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    #main { margin-left: 0; padding: 24px 20px; }
+    .crud-acronym { flex-direction: column; }
+    .example-grid, .objectives-grid, .compare-grid { grid-template-columns: 1fr; }
+    .welcome-hero .big-title { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress-bar" style="width:0%"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="badge">PC1.3 · Week 1</div>
+    <h1>CRUD Fundamentals</h1>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Period 1</div>
+    <button class="nav-item active" onclick="goTo(0)" id="nav-0">
+      <span class="dot"></span> Welcome & Objectives
+    </button>
+    <button class="nav-item" onclick="goTo(1)" id="nav-1">
+      <span class="dot"></span> What is Data?
+    </button>
+    <button class="nav-item" onclick="goTo(2)" id="nav-2">
+      <span class="dot"></span> Intro to CRUD
+    </button>
+    <button class="nav-item" onclick="goTo(3)" id="nav-3">
+      <span class="dot"></span> CRUD Operations
+    </button>
+    <button class="nav-item" onclick="goTo(4)" id="nav-4">
+      <span class="dot"></span> Why CRUD Matters
+    </button>
+    <div class="nav-label">Period 2</div>
+    <button class="nav-item" onclick="goTo(5)" id="nav-5">
+      <span class="dot"></span> Recap & Bridge
+    </button>
+    <button class="nav-item" onclick="goTo(6)" id="nav-6">
+      <span class="dot"></span> CRUD Flow: 4 Layers
+    </button>
+    <button class="nav-item" onclick="goTo(7)" id="nav-7">
+      <span class="dot"></span> HTTP Methods
+    </button>
+    <button class="nav-item" onclick="goTo(8)" id="nav-8">
+      <span class="dot"></span> Full Trace Walkthrough
+    </button>
+    <button class="nav-item" onclick="goTo(9)" id="nav-9">
+      <span class="dot"></span> Final Quiz & Wrap-Up
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- SECTION 0: Welcome -->
+  <section class="lesson-section active" id="section-0">
+    <div class="welcome-hero">
+      <div class="period-tag">Data Operations & CRUD Fundamentals</div>
+      <div class="big-title">Welcome to<br>CRUD 101</div>
+      <p>Today you will learn something you already use every day — without knowing it. This lesson covers CRUD: the 4 operations behind every app on your phone.</p>
+    </div>
+
+    <div class="concept-card blue">
+      <div class="card-title blue">🎯 Lesson Objectives</div>
+      <div class="objectives-grid">
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Define what CRUD means and explain each operation</span></div>
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Match CRUD to real-world apps: WhatsApp, Talabat, Instagram</span></div>
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Explain why CRUD is essential in dynamic web apps</span></div>
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Describe the flow: Front-end → API → Back-end → Database</span></div>
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Map CRUD to HTTP methods: POST, GET, PUT/PATCH, DELETE</span></div>
+        <div class="obj-item"><span class="obj-check">✓</span><span class="obj-text">Complete a formative assessment to demonstrate PC1.3</span></div>
+      </div>
+    </div>
+
+    <div class="analogy-box">
+      <strong>🤔 Think about this:</strong> When you open WhatsApp — what can you DO? You can send a message, read a message, edit a message, delete a message. You already know CRUD — we just did not know the name!
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-primary" onclick="goTo(1)">Start Learning →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 1: What is Data? -->
+  <section class="lesson-section" id="section-1">
+    <div class="section-header">
+      <div class="period-tag">Period 1 · Min 5–12</div>
+      <h2>What is Data?<br>Why Do Apps Need It?</h2>
+      <p>Before we can understand CRUD, we need to understand <em>data</em> and where it is stored.</p>
+    </div>
+
+    <div class="concept-card green">
+      <div class="card-title green">📦 What is Data?</div>
+      <div class="card-body">
+        Data is <strong>information</strong>. It can be anything an app needs to remember:
+        <div class="example-grid" style="margin-top:16px">
+          <div class="example-item"><span class="icon">👤</span><div><div class="label" style="color:var(--c-green)">Person Data</div><div class="text">Your name, email, student ID — stored in a database</div></div></div>
+          <div class="example-item"><span class="icon">🔒</span><div><div class="label" style="color:var(--c-blue)">Secret Data</div><div class="text">Passwords, PINs — encrypted and stored securely</div></div></div>
+          <div class="example-item"><span class="icon">📸</span><div><div class="label" style="color:var(--c-orange)">Media Data</div><div class="text">A photo you post on Instagram is data too</div></div></div>
+          <div class="example-item"><span class="icon">⭐</span><div><div class="label" style="color:var(--c-yellow)">Activity Data</div><div class="text">Your order history on Talabat, grades in the student portal</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-card blue">
+      <div class="card-title blue">🗄️ What is a Database?</div>
+      <div class="card-body">
+        A database is like a <strong>very large, organized notebook</strong>. Imagine a notebook where every page stores one student's information:
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin:16px 0;overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:13px">
+            <tr style="color:var(--c-blue)">
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);text-align:left">Student ID</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);text-align:left">Name</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);text-align:left">Grade</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border);text-align:left">Email</th>
+            </tr>
+            <tr style="color:var(--muted)">
+              <td style="padding:8px 12px">ST001</td><td style="padding:8px 12px">Ahmed Ali</td><td style="padding:8px 12px">A</td><td style="padding:8px 12px">ahmed@edu.ae</td>
+            </tr>
+            <tr style="color:var(--muted)">
+              <td style="padding:8px 12px">ST002</td><td style="padding:8px 12px">Fatima Hassan</td><td style="padding:8px 12px">B+</td><td style="padding:8px 12px">fatima@edu.ae</td>
+            </tr>
+          </table>
+        </div>
+        This is a database table! Every app — WhatsApp, Instagram, Talabat — has hundreds of these tables storing millions of records.
+      </div>
+    </div>
+
+    <div class="analogy-box">
+      <strong>🍽️ Restaurant Analogy:</strong> Think of an app like a restaurant. The menu is data. Your order is data. The delivery address is data. Every app is like a restaurant — it stores and uses data to give you a personalized experience.
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Check Your Understanding</div><div class="quiz-subtitle">Answer before moving on</div></div>
+      </div>
+      <div class="quiz-question">Which of the following is an example of DATA stored in an app?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'correct','s1q1')"><span class="opt-letter">A</span> Your username on Instagram</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s1q1')"><span class="opt-letter">B</span> The color of the app's icon</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s1q1')"><span class="opt-letter">C</span> The position of a button on the screen</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s1q1')"><span class="opt-letter">D</span> The size of the app on your phone</div>
+      </div>
+      <div class="quiz-feedback correct" id="s1q1-fb">
+        ✅ <strong>Correct!</strong> Your username is stored in a database — it is information (data) about you. App colors and button positions are design choices, not stored user data.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(0)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(2)">Next: Intro to CRUD →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Intro to CRUD -->
+  <section class="lesson-section" id="section-2">
+    <div class="section-header">
+      <div class="period-tag">Period 1 · Min 12–22</div>
+      <h2>CRUD Explained —<br>One Letter at a Time</h2>
+      <p>CRUD is a word made from the first letter of 4 data operations. Every app in the world uses these 4 operations!</p>
+    </div>
+
+    <div class="crud-acronym">
+      <div class="crud-letter c"><span class="letter">C</span><div class="word" style="color:var(--c-green)">Create</div><div class="desc">Add new data</div></div>
+      <div class="crud-letter r"><span class="letter">R</span><div class="word" style="color:var(--c-blue)">Read</div><div class="desc">View/display data</div></div>
+      <div class="crud-letter u"><span class="letter">U</span><div class="word" style="color:var(--c-orange)">Update</div><div class="desc">Change existing data</div></div>
+      <div class="crud-letter d"><span class="letter">D</span><div class="word" style="color:var(--c-red)">Delete</div><div class="desc">Remove data</div></div>
+    </div>
+
+    <div class="analogy-box">
+      <strong>📓 Notebook Analogy:</strong> Think of a physical notebook. Adding a NEW page = <strong>CREATE</strong> · Reading a page = <strong>READ</strong> · Editing what you wrote = <strong>UPDATE</strong> · Tearing out a page = <strong>DELETE</strong>
+    </div>
+
+    <div class="concept-card green">
+      <div class="card-title green">💬 WhatsApp Examples</div>
+      <div class="card-body">
+        <div class="example-grid">
+          <div class="example-item"><span class="icon">✉️</span><div><div class="label" style="color:var(--c-green)">CREATE</div><div class="text">Sending a new message — it did not exist before!</div></div></div>
+          <div class="example-item"><span class="icon">👁️</span><div><div class="label" style="color:var(--c-blue)">READ</div><div class="text">Opening a chat and reading messages — data is displayed</div></div></div>
+          <div class="example-item"><span class="icon">✏️</span><div><div class="label" style="color:var(--c-orange)">UPDATE</div><div class="text">Editing a sent message — the data already exists, you change it</div></div></div>
+          <div class="example-item"><span class="icon">🗑️</span><div><div class="label" style="color:var(--c-red)">DELETE</div><div class="text">Deleting a message — the data is permanently removed</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Check Your Understanding</div><div class="quiz-subtitle">Think carefully!</div></div>
+      </div>
+      <div class="quiz-question">You change your profile picture on WhatsApp. Which CRUD operation is this?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'wrong','s2q1')"><span class="opt-letter">A</span> CREATE — you are adding something new</div>
+        <div class="quiz-option" onclick="answer(this,'correct','s2q1')"><span class="opt-letter">B</span> UPDATE — your profile already existed, you changed it</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s2q1')"><span class="opt-letter">C</span> DELETE — you removed the old picture</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s2q1')"><span class="opt-letter">D</span> READ — you are viewing your profile</div>
+      </div>
+      <div class="quiz-feedback correct" id="s2q1-fb">
+        ✅ <strong>Correct!</strong> UPDATE is the right answer. Your profile already existed in the database — changing the profile picture modifies existing data, which is always UPDATE. CREATE is only for data that never existed before.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Next: Each CRUD Operation →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 3: CRUD Operations Deep Dive -->
+  <section class="lesson-section" id="section-3">
+    <div class="section-header">
+      <div class="period-tag">Period 1 · Min 12–22 continued</div>
+      <h2>Each CRUD Operation<br>In Detail</h2>
+      <p>Let's go through each operation using Talabat and Instagram as real-world examples.</p>
+    </div>
+
+    <div class="concept-card green">
+      <div class="card-title green">C — CREATE: Adding New Data</div>
+      <div class="card-body">
+        You place a <strong>NEW food order</strong> on Talabat. That order did NOT exist before. The database now has a new record. That is CREATE.<br><br>
+        More examples: <em>Posting a photo on Instagram</em> · <em>Registering a new account</em> · <em>Adding a new contact to your phone</em>
+      </div>
+    </div>
+
+    <div class="concept-card blue">
+      <div class="card-title blue">R — READ: Viewing Data</div>
+      <div class="card-body">
+        You open Talabat and <strong>SEE your past orders</strong>. Nothing changes. The database just sends your data to the screen. That is READ.<br><br>
+        More examples: <em>Scrolling your Instagram feed</em> · <em>Viewing your grades on the student portal</em> · <em>Searching for a product on Amazon</em>
+      </div>
+    </div>
+
+    <div class="concept-card orange">
+      <div class="card-title orange">U — UPDATE: Changing Existing Data</div>
+      <div class="card-body">
+        You <strong>change your delivery address</strong> from home to office on Talabat. The data already existed — you just modified it. That is UPDATE.<br><br>
+        More examples: <em>Editing your Instagram bio</em> · <em>Changing your phone number in settings</em> · <em>A teacher correcting a student's grade</em>
+      </div>
+    </div>
+
+    <div class="concept-card red">
+      <div class="card-title red">D — DELETE: Removing Data</div>
+      <div class="card-body">
+        You <strong>remove a saved payment card</strong> from Talabat. The data is gone from the database. That is DELETE.<br><br>
+        More examples: <em>Deleting a photo on Instagram</em> · <em>Removing an item from your Amazon wish list</em> · <em>Canceling an order</em>
+      </div>
+    </div>
+
+    <!-- SCENARIO QUIZ -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">⚡</span>
+        <div><div class="quiz-title">Rapid Fire Quiz</div><div class="quiz-subtitle">Type C, R, U, or D for each scenario</div></div>
+      </div>
+      <div id="rf-scenarios">
+        <div class="quiz-question" id="rf-q">Scenario 1 of 4: <strong>You register a new account on a website.</strong> Which CRUD operation is this?</div>
+        <div class="scenario-chips">
+          <div class="scenario-chip" onclick="rfAnswer('C')">C — Create</div>
+          <div class="scenario-chip" onclick="rfAnswer('R')">R — Read</div>
+          <div class="scenario-chip" onclick="rfAnswer('U')">U — Update</div>
+          <div class="scenario-chip" onclick="rfAnswer('D')">D — Delete</div>
+        </div>
+        <div class="quiz-feedback" id="rf-fb"></div>
+        <div class="score-display" id="rf-score" style="display:none">
+          <span class="score-label">Your Score:</span>
+          <span class="score-val" id="rf-score-val">0/4</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Next: Why CRUD Matters →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 4: Why CRUD Matters -->
+  <section class="lesson-section" id="section-4">
+    <div class="section-header">
+      <div class="period-tag">Period 1 · Min 22–35</div>
+      <h2>Why CRUD Matters<br>in Dynamic Web Apps</h2>
+      <p>Not all websites are the same. CRUD is what makes apps <em>personal</em> and <em>dynamic</em>.</p>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <div class="compare-title red">🗞 Static Website</div>
+        <ul>
+          <li>Everyone sees the exact same content</li>
+          <li>Like a printed newspaper or poster</li>
+          <li>No user accounts, no personal data</li>
+          <li>Does NOT use CRUD</li>
+          <li>Example: A simple brochure website</li>
+        </ul>
+      </div>
+      <div class="compare-card">
+        <div class="compare-title green">📱 Dynamic Web App</div>
+        <ul>
+          <li>Shows YOUR name, YOUR grades, YOUR orders</li>
+          <li>Different for every user</li>
+          <li>Stores and retrieves data constantly</li>
+          <li>REQUIRES CRUD to function</li>
+          <li>Example: Student portal, Instagram, Talabat</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="concept-card purple">
+      <div class="card-title purple">🌐 Apps That Use CRUD</div>
+      <div class="card-body">
+        <div class="example-grid">
+          <div class="example-item"><span class="icon">💬</span><div><div class="label" style="color:var(--c-purple)">WhatsApp</div><div class="text">Send, read, edit, delete messages — all 4 CRUD operations</div></div></div>
+          <div class="example-item"><span class="icon">📷</span><div><div class="label" style="color:var(--c-purple)">Instagram</div><div class="text">Post, view, edit bio, delete photos — full CRUD</div></div></div>
+          <div class="example-item"><span class="icon">🍕</span><div><div class="label" style="color:var(--c-purple)">Talabat</div><div class="text">Place order (C), view history (R), change address (U), cancel (D)</div></div></div>
+          <div class="example-item"><span class="icon">🎓</span><div><div class="label" style="color:var(--c-purple)">Student Portal</div><div class="text">Add student (C), view grades (R), correct grade (U), remove record (D)</div></div></div>
+        </div>
+        <div style="margin-top:16px;padding:12px 16px;background:var(--surface2);border-radius:8px;font-size:13px;color:var(--muted)">
+          💡 How does your student portal show <strong>your</strong> grades? Someone used CREATE when the grade was entered, READ to display it, UPDATE if it was corrected, and DELETE if a course was removed. CRUD makes the web dynamic!
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Check Your Understanding</div><div class="quiz-subtitle">Static vs Dynamic</div></div>
+      </div>
+      <div class="quiz-question">A company's website shows their address, phone number, and opening hours. Everyone sees the same information. Is this a static or dynamic website?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'correct','s4q1')"><span class="opt-letter">A</span> Static — it shows the same content to everyone, no CRUD needed</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s4q1')"><span class="opt-letter">B</span> Dynamic — it uses a database to store the address</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s4q1')"><span class="opt-letter">C</span> Both — it uses READ but not the other CRUD operations</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s4q1')"><span class="opt-letter">D</span> Cannot tell without seeing the code</div>
+      </div>
+      <div class="quiz-feedback correct" id="s4q1-fb">
+        ✅ <strong>Correct!</strong> A static website shows the same content to everyone. It does not personalize anything, has no user accounts, and does not need CRUD operations to function.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(5)">Period 2 Starts →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 5: Recap & Bridge -->
+  <section class="lesson-section" id="section-5">
+    <div class="section-header">
+      <div class="period-tag">Period 2 · Min 1–5</div>
+      <h2>Period 2 Recap<br>& Bridge</h2>
+      <p>You know WHAT CRUD is. Now we will discover HOW it works inside a web app — step by step, from your screen to the database.</p>
+    </div>
+
+    <div class="crud-acronym">
+      <div class="crud-letter c"><span class="letter">C</span><div class="word" style="color:var(--c-green)">Create</div><div class="desc">POST request</div></div>
+      <div class="crud-letter r"><span class="letter">R</span><div class="word" style="color:var(--c-blue)">Read</div><div class="desc">GET request</div></div>
+      <div class="crud-letter u"><span class="letter">U</span><div class="word" style="color:var(--c-orange)">Update</div><div class="desc">PUT/PATCH request</div></div>
+      <div class="crud-letter d"><span class="letter">D</span><div class="word" style="color:var(--c-red)">Delete</div><div class="desc">DELETE request</div></div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING (Warm-up) -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🔥</span>
+        <div><div class="quiz-title">Rapid Fire Warm-Up</div><div class="quiz-subtitle">Let's make sure Period 1 is solid</div></div>
+      </div>
+      <div class="quiz-question">You add a product to your Amazon wish list. Which CRUD operation is this?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'correct','s5q1')"><span class="opt-letter">A</span> CREATE — a new item is being added to your list</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s5q1')"><span class="opt-letter">B</span> READ — you are just viewing the product</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s5q1')"><span class="opt-letter">C</span> UPDATE — you are changing your existing list</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s5q1')"><span class="opt-letter">D</span> DELETE — you removed a previous item</div>
+      </div>
+      <div class="quiz-feedback correct" id="s5q1-fb">
+        ✅ <strong>Correct!</strong> Adding a new item that didn't exist before in your wish list is CREATE. Even though the wish list already exists, the new item record is brand new.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(4)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(6)">Next: The 4-Layer Flow →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 6: CRUD Flow -->
+  <section class="lesson-section" id="section-6">
+    <div class="section-header">
+      <div class="period-tag">Period 2 · Min 5–15</div>
+      <h2>The CRUD Flow:<br>Front-end → API → Back-end → Database</h2>
+      <p>When you tap a button in an app, 4 layers work together to complete the action. Here's how it works.</p>
+    </div>
+
+    <div class="flow-diagram">
+      <div class="flow-node">
+        <div class="node-icon">📱</div>
+        <div class="node-label" style="color:var(--c-green)">Front-end</div>
+        <div class="node-sub">HTML / CSS / JS</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="node-icon">📬</div>
+        <div class="node-label" style="color:var(--c-blue)">API</div>
+        <div class="node-sub">The Messenger</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="node-icon">⚙️</div>
+        <div class="node-label" style="color:var(--c-orange)">Back-end</div>
+        <div class="node-sub">Node / Python / PHP</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="node-icon">🗄️</div>
+        <div class="node-label" style="color:var(--c-red)">Database</div>
+        <div class="node-sub">MySQL / MongoDB</div>
+      </div>
+    </div>
+
+    <div class="analogy-box">
+      <strong>📮 Post Office Analogy:</strong> Think of a post office. <strong>You</strong> (the user) write a letter. The <strong>postman</strong> (API) carries it. The <strong>post office manager</strong> (back-end) processes it. The <strong>filing cabinet</strong> (database) stores it.
+    </div>
+
+    <div class="concept-card blue">
+      <div class="card-title blue">🎯 Talabat "Place Order" — Step by Step</div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--c-green);color:var(--bg);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">1</div>
+            <div style="font-size:14px;line-height:1.6"><strong>Front-end:</strong> User taps the "Place Order" button on the Talabat app screen.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--c-blue);color:var(--bg);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">2</div>
+            <div style="font-size:14px;line-height:1.6"><strong>API:</strong> A POST request is sent — the API carries the order details to the back-end.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--c-orange);color:var(--bg);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">3</div>
+            <div style="font-size:14px;line-height:1.6"><strong>Back-end:</strong> Checks — is the user logged in? Is the payment valid? Is the restaurant open?</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--c-red);color:var(--bg);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">4</div>
+            <div style="font-size:14px;line-height:1.6"><strong>Database:</strong> Saves the new order → "Order #5521 saved!" — this is <strong>CREATE</strong> in action.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Check Your Understanding</div><div class="quiz-subtitle">The 4-Layer Flow</div></div>
+      </div>
+      <div class="quiz-question">Which layer of the CRUD flow is responsible for checking rules — like "is the user logged in?" and "is the payment valid?"</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'wrong','s6q1')"><span class="opt-letter">A</span> Front-end — it shows the buttons and forms</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s6q1')"><span class="opt-letter">B</span> API — it carries messages between layers</div>
+        <div class="quiz-option" onclick="answer(this,'correct','s6q1')"><span class="opt-letter">C</span> Back-end — it contains the business logic and rules</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s6q1')"><span class="opt-letter">D</span> Database — it stores all the data permanently</div>
+      </div>
+      <div class="quiz-feedback correct" id="s6q1-fb">
+        ✅ <strong>Correct!</strong> The back-end is where all the logic lives. It decides what to do with the data — checking rules, processing requests, and instructing the database. The front-end is what the user sees; the database just stores data.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(5)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(7)">Next: HTTP Methods →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 7: HTTP Methods -->
+  <section class="lesson-section" id="section-7">
+    <div class="section-header">
+      <div class="period-tag">Period 2 · Min 15–25</div>
+      <h2>CRUD & HTTP Methods:<br>POST / GET / PUT / DELETE</h2>
+      <p>When your app talks to the back-end, it uses special words called <em>HTTP methods</em>. Think of them as the type of delivery instruction you give to the postman.</p>
+    </div>
+
+    <table class="http-table">
+      <thead>
+        <tr>
+          <th>CRUD</th>
+          <th>HTTP Method</th>
+          <th>Meaning</th>
+          <th>Instagram Example</th>
+          <th>Talabat Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:var(--c-green);font-weight:700">Create</td>
+          <td><span class="method-badge method-post">POST</span></td>
+          <td style="color:var(--muted)">Add new data</td>
+          <td style="color:var(--muted)">Post a photo</td>
+          <td style="color:var(--muted)">Place an order</td>
+        </tr>
+        <tr>
+          <td style="color:var(--c-blue);font-weight:700">Read</td>
+          <td><span class="method-badge method-get">GET</span></td>
+          <td style="color:var(--muted)">View data</td>
+          <td style="color:var(--muted)">View home feed</td>
+          <td style="color:var(--muted)">View order history</td>
+        </tr>
+        <tr>
+          <td style="color:var(--c-orange);font-weight:700">Update</td>
+          <td><span class="method-badge method-put">PUT / PATCH</span></td>
+          <td style="color:var(--muted)">Edit existing data</td>
+          <td style="color:var(--muted)">Edit bio</td>
+          <td style="color:var(--muted)">Change address</td>
+        </tr>
+        <tr>
+          <td style="color:var(--c-red);font-weight:700">Delete</td>
+          <td><span class="method-badge method-delete">DELETE</span></td>
+          <td style="color:var(--muted)">Remove data</td>
+          <td style="color:var(--muted)">Delete a photo</td>
+          <td style="color:var(--muted)">Cancel an order</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="concept-card green">
+      <div class="card-title green">👨‍💻 Code Preview — API Endpoints (Read Only)</div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px">You don't need to write this code yet — just understand what each line DOES:</p>
+        <div class="code-block">
+<span class="code-comment">// Instagram API — CRUD operations:</span>
+
+<span class="code-method">POST</span>   <span class="code-path">/posts</span>       <span class="code-desc">→ uploads a new photo (CREATE)</span>
+<span class="code-method">GET</span>    <span class="code-path">/posts</span>       <span class="code-desc">→ loads the home feed (READ)</span>
+<span class="code-method">PATCH</span>  <span class="code-path">/posts/1</span>     <span class="code-desc">→ edits post caption (UPDATE)</span>
+<span class="code-method">DELETE</span> <span class="code-path">/posts/1</span>     <span class="code-desc">→ deletes the photo (DELETE)</span></div>
+      </div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Match-Up Quiz</div><div class="quiz-subtitle">Pick the correct HTTP method</div></div>
+      </div>
+      <div class="quiz-question">You delete a saved address on Talabat. Which HTTP method does the app send to the back-end?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'wrong','s7q1')"><span class="opt-letter">A</span> POST</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s7q1')"><span class="opt-letter">B</span> GET</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s7q1')"><span class="opt-letter">C</span> PATCH</div>
+        <div class="quiz-option" onclick="answer(this,'correct','s7q1')"><span class="opt-letter">D</span> DELETE</div>
+      </div>
+      <div class="quiz-feedback correct" id="s7q1-fb">
+        ✅ <strong>Correct!</strong> The HTTP method DELETE is sent when you want to remove data. Deleting a saved address on Talabat sends a DELETE request to the back-end, which removes that record from the database.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(6)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(8)">Next: Full Walkthrough →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 8: Full CRUD Trace -->
+  <section class="lesson-section" id="section-8">
+    <div class="section-header">
+      <div class="period-tag">Period 2 · Min 25–32</div>
+      <h2>Full CRUD Trace —<br>Student Portal Walkthrough</h2>
+      <p>Let's trace ALL 4 CRUD operations inside one real app you use every day: the Student Portal.</p>
+    </div>
+
+    <div class="concept-card green">
+      <div class="card-title green">C — CREATE: Admin Adds a New Student</div>
+      <div class="card-body">
+        Admin enters a NEW student record (name, ID, email) → <strong>POST request</strong> → Back-end validates → Database saves the record.<br><br>
+        <em>A brand new row appears in the students table.</em>
+      </div>
+    </div>
+    <div class="concept-card blue">
+      <div class="card-title blue">R — READ: Student Views Their Grades</div>
+      <div class="card-body">
+        Student logs in and clicks "My Grades" → <strong>GET request</strong> → Back-end queries the database → Database returns the data → Screen displays the grades.<br><br>
+        <em>Nothing changes — the data is just displayed.</em>
+      </div>
+    </div>
+    <div class="concept-card orange">
+      <div class="card-title orange">U — UPDATE: Teacher Corrects a Grade</div>
+      <div class="card-body">
+        Teacher changes a grade from B to A → <strong>PATCH request</strong> → Back-end finds the existing record → Database updates that specific field.<br><br>
+        <em>The student now sees A instead of B — same record, new value.</em>
+      </div>
+    </div>
+    <div class="concept-card red">
+      <div class="card-title red">D — DELETE: Admin Removes a Student Who Left</div>
+      <div class="card-body">
+        A student withdraws from the college → <strong>DELETE request</strong> → Back-end processes → Database permanently removes the record.<br><br>
+        <em>The student no longer appears in any lists or portals.</em>
+      </div>
+    </div>
+
+    <!-- CHECK UNDERSTANDING -->
+    <div class="quiz-block">
+      <div class="quiz-header">
+        <span class="quiz-icon">🧠</span>
+        <div><div class="quiz-title">Scenario Builder Quiz</div><div class="quiz-subtitle">Apply your full knowledge</div></div>
+      </div>
+      <div class="quiz-question">A teacher corrects a student's assignment mark from 65% to 72%. Which CRUD operation AND which HTTP method are used?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="answer(this,'wrong','s8q1')"><span class="opt-letter">A</span> CREATE + POST — a new mark record is being created</div>
+        <div class="quiz-option" onclick="answer(this,'correct','s8q1')"><span class="opt-letter">B</span> UPDATE + PATCH — an existing record is being changed</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s8q1')"><span class="opt-letter">C</span> DELETE + DELETE — the old mark is removed first</div>
+        <div class="quiz-option" onclick="answer(this,'wrong','s8q1')"><span class="opt-letter">D</span> READ + GET — the teacher is viewing the grade</div>
+      </div>
+      <div class="quiz-feedback correct" id="s8q1-fb">
+        ✅ <strong>Correct!</strong> The mark already existed (65%) — it is being <strong>changed</strong>, not created fresh. UPDATE is the right operation, and PATCH is the HTTP method used when modifying part of an existing record.
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(7)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(9)">Final Quiz →</button>
+    </div>
+  </section>
+
+  <!-- SECTION 9: Final Quiz & Wrap-Up -->
+  <section class="lesson-section" id="section-9">
+    <div class="section-header">
+      <div class="period-tag">Period 2 · Min 32–35 · PC1.3 Assessment</div>
+      <h2>Final Assessment<br>& Lesson Wrap-Up</h2>
+      <p>Answer these 3 questions to demonstrate PC1.3 mastery. You need 80%+ (at least 2/3) correct.</p>
+    </div>
+
+    <div id="final-quiz">
+      <!-- Q1 -->
+      <div class="quiz-block" id="fq1-block" style="margin-bottom:20px">
+        <div class="quiz-header">
+          <span class="quiz-icon">📝</span>
+          <div><div class="quiz-title">Question 1 of 3</div></div>
+        </div>
+        <div class="quiz-question">Which HTTP method is used for the READ operation?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq1','A')"><span class="opt-letter">A</span> POST</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'correct','fq1','B')"><span class="opt-letter">B</span> GET</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq1','C')"><span class="opt-letter">C</span> DELETE</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq1','D')"><span class="opt-letter">D</span> PUT</div>
+        </div>
+        <div class="quiz-feedback correct" id="fq1-fb"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="quiz-block" id="fq2-block" style="margin-bottom:20px">
+        <div class="quiz-header">
+          <span class="quiz-icon">📝</span>
+          <div><div class="quiz-title">Question 2 of 3</div></div>
+        </div>
+        <div class="quiz-question">When you change your delivery address on Talabat, which CRUD operation is that?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq2','A')"><span class="opt-letter">A</span> Create</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq2','B')"><span class="opt-letter">B</span> Read</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'correct','fq2','C')"><span class="opt-letter">C</span> Update</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq2','D')"><span class="opt-letter">D</span> Delete</div>
+        </div>
+        <div class="quiz-feedback correct" id="fq2-fb"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="quiz-block" id="fq3-block" style="margin-bottom:20px">
+        <div class="quiz-header">
+          <span class="quiz-icon">📝</span>
+          <div><div class="quiz-title">Question 3 of 3</div></div>
+        </div>
+        <div class="quiz-question">In the CRUD flow (Front-end → API → Back-end → Database), which layer stores data permanently?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq3','A')"><span class="opt-letter">A</span> Front-end</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq3','B')"><span class="opt-letter">B</span> API</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'wrong','fq3','C')"><span class="opt-letter">C</span> Back-end</div>
+          <div class="quiz-option" onclick="finalAnswer(this,'correct','fq3','D')"><span class="opt-letter">D</span> Database</div>
+        </div>
+        <div class="quiz-feedback correct" id="fq3-fb"></div>
+      </div>
+
+      <button class="btn btn-primary" id="submit-final" onclick="submitFinal()" style="display:none;margin-top:4px">Submit Final Quiz ✓</button>
+    </div>
+
+    <div id="final-result" style="display:none">
+      <div class="concept-card green" style="text-align:center;padding:40px">
+        <div style="font-size:64px;margin-bottom:16px" id="result-emoji">🎉</div>
+        <div style="font-size:28px;font-weight:800;margin-bottom:8px" id="result-score-text"></div>
+        <div style="font-size:15px;color:var(--muted);max-width:440px;margin:0 auto;line-height:1.6" id="result-message"></div>
+      </div>
+
+      <div class="concept-card purple" style="margin-top:24px">
+        <div class="card-title purple">📚 What You Learned Today</div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+            <div>✅ <strong>CRUD</strong> stands for Create, Read, Update, Delete — the 4 operations every app uses</div>
+            <div>✅ Every app you use daily — WhatsApp, Instagram, Talabat, your student portal — runs on CRUD</div>
+            <div>✅ The <strong>CRUD flow</strong>: Front-end → API → Back-end → Database</div>
+            <div>✅ <strong>HTTP Methods</strong>: POST (Create) · GET (Read) · PUT/PATCH (Update) · DELETE (Delete)</div>
+            <div>✅ Dynamic websites need CRUD; static websites do not</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="analogy-box" style="margin-top:16px">
+        <strong>🚀 Coming Next:</strong> We will BUILD a simple web form that uses a real CRUD operation — live coding!
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(8)">← Back</button>
+      <button class="btn btn-secondary" onclick="restartLesson()">↺ Restart Lesson</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  let currentSection = 0;
+  const totalSections = 10;
+  const completed = new Set([0]);
+
+  // Rapid fire quiz state
+  const rfQuestions = [
+    { q: "Scenario 1 of 4: <strong>You register a new account on a website.</strong> Which CRUD operation is this?", a: 'C', hint: '✅ Correct! Registering creates a brand new record — it did not exist before.' },
+    { q: "Scenario 2 of 4: <strong>You check your order history on Talabat.</strong> Which CRUD operation is this?", a: 'R', hint: '✅ Correct! Viewing existing data without changing anything is always READ.' },
+    { q: "Scenario 3 of 4: <strong>You change your phone number in your profile settings.</strong> Which CRUD operation is this?", a: 'U', hint: '✅ Correct! The phone number record already existed — changing it is UPDATE.' },
+    { q: "Scenario 4 of 4: <strong>You remove an item from your Talabat saved list.</strong> Which CRUD operation is this?", a: 'D', hint: '✅ Correct! Permanently removing data from the database is DELETE.' }
+  ];
+  let rfIndex = 0;
+  let rfScore = 0;
+
+  // Final quiz state
+  let finalAnswers = {};
+  let finalAnswered = 0;
+
+  function goTo(idx) {
+    document.querySelectorAll('.lesson-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('section-' + idx).classList.add('active');
+    document.getElementById('nav-' + idx).classList.add('active');
+    currentSection = idx;
+    completed.add(idx);
+    updateNav();
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateNav() {
+    for (let i = 0; i < totalSections; i++) {
+      const el = document.getElementById('nav-' + i);
+      if (!el) continue;
+      el.classList.remove('done', 'active');
+      if (i === currentSection) el.classList.add('active');
+      else if (completed.has(i)) el.classList.add('done');
+    }
+  }
+
+  function updateProgress() {
+    const pct = Math.round((completed.size / totalSections) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+
+  function answer(el, result, qid) {
+    const opts = el.parentElement.querySelectorAll('.quiz-option');
+    if (el.classList.contains('disabled')) return;
+    opts.forEach(o => o.classList.add('disabled'));
+    el.classList.add(result);
+    const fb = document.getElementById(qid + '-fb');
+    if (fb) {
+      fb.classList.add('show', result === 'correct' ? 'correct' : 'wrong');
+      if (result === 'wrong') {
+        // Find correct and highlight it
+        opts.forEach(o => {
+          if (!o.classList.contains('wrong') && !o.classList.contains('correct')) {
+            // not clicked, check if it's the correct one based on fb class
+          }
+        });
+        fb.textContent = '❌ Not quite! Review the explanation above and try the next question.';
+      }
+    }
+  }
+
+  function rfAnswer(choice) {
+    const q = rfQuestions[rfIndex];
+    const chips = document.querySelectorAll('.scenario-chip');
+    chips.forEach(c => {
+      c.style.pointerEvents = 'none';
+      if (c.textContent.startsWith(choice)) {
+        const cls = 'selected-' + choice.toLowerCase();
+        c.classList.add(cls);
+      }
+    });
+    const fb = document.getElementById('rf-fb');
+    if (choice === q.a) {
+      rfScore++;
+      fb.textContent = q.hint;
+      fb.classList.add('show', 'correct');
+      fb.classList.remove('wrong');
+    } else {
+      fb.textContent = '❌ Not quite! The correct answer is ' + q.a + '. Review the examples above.';
+      fb.classList.add('show', 'wrong');
+      fb.classList.remove('correct');
+    }
+    rfIndex++;
+    if (rfIndex < rfQuestions.length) {
+      setTimeout(() => {
+        const next = rfQuestions[rfIndex];
+        document.getElementById('rf-q').innerHTML = 'Scenario ' + (rfIndex+1) + ' of 4: <strong>' + next.q.replace(/Scenario \d+ of 4: <strong>/, '') + '';
+        chips.forEach(c => {
+          c.style.pointerEvents = '';
+          c.className = 'scenario-chip';
+        });
+        fb.classList.remove('show', 'correct', 'wrong');
+      }, 1800);
+    } else {
+      setTimeout(() => {
+        const scoreEl = document.getElementById('rf-score');
+        document.getElementById('rf-score-val').textContent = rfScore + '/4';
+        scoreEl.style.display = 'flex';
+      }, 1800);
+    }
+  }
+
+  function finalAnswer(el, result, qid, letter) {
+    const opts = el.parentElement.querySelectorAll('.quiz-option');
+    if (el.classList.contains('disabled')) return;
+    opts.forEach(o => o.classList.add('disabled'));
+    el.classList.add(result);
+    const fb = document.getElementById(qid + '-fb');
+    finalAnswers[qid] = result;
+    finalAnswered++;
+    if (fb) {
+      if (result === 'correct') {
+        fb.textContent = '✅ Correct!';
+        fb.classList.add('show', 'correct');
+      } else {
+        // Highlight the correct answer
+        opts.forEach(o => {
+          if (o.classList.contains('disabled') && !o.classList.contains('wrong')) {
+            o.classList.add('correct');
+          }
+        });
+        fb.textContent = '❌ Incorrect. The correct answer is highlighted above.';
+        fb.classList.add('show', 'wrong');
+      }
+    }
+    if (finalAnswered === 3) {
+      document.getElementById('submit-final').style.display = 'inline-flex';
+    }
+  }
+
+  function submitFinal() {
+    const score = Object.values(finalAnswers).filter(v => v === 'correct').length;
+    document.getElementById('final-quiz').style.display = 'none';
+    document.getElementById('final-result').style.display = 'block';
+    document.getElementById('submit-final').style.display = 'none';
+    const pct = Math.round((score / 3) * 100);
+    document.getElementById('result-score-text').textContent = score + ' / 3 Correct — ' + pct + '%';
+    if (score >= 2) {
+      document.getElementById('result-emoji').textContent = '🏆';
+      document.getElementById('result-message').textContent = 'Excellent work! You have demonstrated PC1.3. You understand CRUD operations, real-world examples, the 4-layer flow, and HTTP methods. Well done!';
+    } else {
+      document.getElementById('result-emoji').textContent = '📖';
+      document.getElementById('result-message').textContent = 'Keep reviewing! Go through the CRUD summary card above and revisit sections 3–7. You can restart the lesson anytime.';
+    }
+  }
+
+  function restartLesson() {
+    rfIndex = 0; rfScore = 0; finalAnswers = {}; finalAnswered = 0;
+    completed.clear(); completed.add(0);
+    document.getElementById('final-quiz').style.display = '';
+    document.getElementById('final-result').style.display = 'none';
+    document.getElementById('submit-final').style.display = 'none';
+    document.querySelectorAll('.quiz-option').forEach(o => {
+      o.classList.remove('correct','wrong','disabled');
+    });
+    document.querySelectorAll('.quiz-feedback').forEach(f => {
+      f.classList.remove('show','correct','wrong');
+      f.textContent = '';
+    });
+    goTo(0);
+  }
+</script>
+</body>
+</html>
